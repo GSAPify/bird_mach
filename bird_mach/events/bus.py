@@ -41,7 +41,10 @@ class EventBus:
         self._history.append(event)
         if len(self._history) > self._max_history:
             self._history = self._history[-self._max_history:]
-        handlers = self._handlers.get(event.name, []) + self._handlers.get("*", [])
+        handlers = list(self._handlers.get(event.name, []))
+        # An event literally named "*" would otherwise match both lookups.
+        if event.name != "*":
+            handlers += self._handlers.get("*", [])
         for handler in handlers:
             try:
                 handler(event)

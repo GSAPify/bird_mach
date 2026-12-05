@@ -28,3 +28,12 @@ class TestEventBus:
         bus.emit(Event("a", {}))
         bus.emit(Event("b", {}))
         assert len(bus.recent_events()) == 2
+
+
+def test_wildcard_event_reaches_wildcard_handler_once():
+    from bird_mach.events.bus import Event, EventBus
+    bus = EventBus()
+    calls = []
+    bus.on("*", calls.append)
+    assert bus.emit(Event("*")) == 1
+    assert len(calls) == 1
