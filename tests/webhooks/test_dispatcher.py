@@ -38,3 +38,19 @@ def test_reregistering_url_does_not_double_deliver():
     ep = d.register("http://x", "new", events={"audio.uploaded"})
     assert ep.secret == "new"
     assert d.dispatch(WebhookEvent("audio.uploaded", {})) == 1
+
+
+def test_events_dispatched_is_not_capped_by_log_size():
+    from bird_mach.webhooks.dispatcher import WebhookDispatcher, WebhookEvent
+    d = WebhookDispatcher(max_log_entries=2)
+    d.register("http://x", "s")
+    for _ in range(5):
+        d.dispatch(WebhookEvent("audio.uploaded", {}))
+    assert d.events_dispatched == 5
+
+
+def test_log_size_must_be_positive():
+    import pytest
+    from bird_mach.webhooks.dispatcher import WebhookDispatcher
+    with pytest.raises(ValueError):
+        WebhookDispatcher(max_log_entries=0)

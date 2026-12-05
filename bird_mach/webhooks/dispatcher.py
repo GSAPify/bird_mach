@@ -50,9 +50,13 @@ class WebhookEvent:
 
 class WebhookDispatcher:
     def __init__(self, max_log_entries: int = 1000):
+        if max_log_entries < 1:
+            raise ValueError("max_log_entries must be at least 1")
         self._endpoints: list[WebhookEndpoint] = []
         self._max_log_entries = max_log_entries
         self._event_log: deque[dict] = deque(maxlen=max_log_entries)
+        # len(self._event_log) stops growing at max_log_entries, so count separately.
+        self._dispatched = 0
 
     def register(self, url: str, secret: str, events: set[str] | None = None) -> WebhookEndpoint:
         # A second endpoint for the same URL would receive every event twice.
@@ -78,6 +82,7 @@ class WebhookDispatcher:
                 "signature": signature, "timestamp": event.timestamp.isoformat(),
             })
             delivered += 1
+            self._dispatched += 1
         return delivered
 
     def unregister(self, url: str) -> bool:
@@ -91,4 +96,4 @@ class WebhookDispatcher:
 
     @property
     def events_dispatched(self) -> int:
-        return len(self._event_log)
+        return self._dispatched
