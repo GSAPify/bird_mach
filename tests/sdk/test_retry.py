@@ -25,3 +25,14 @@ class TestWithRetry:
             return "ok"
         result = with_retry(flaky, RetryConfig(max_retries=3, base_delay=0.001))
         assert result == "ok"
+
+
+def test_delay_for_huge_attempt_is_capped_instead_of_overflowing():
+    from bird_mach.sdk.retry import RetryConfig
+    assert RetryConfig(jitter=False).delay_for(2000) == 30.0
+
+
+def test_delay_doubles_per_attempt_without_jitter():
+    from bird_mach.sdk.retry import RetryConfig
+    cfg = RetryConfig(base_delay=0.5, jitter=False)
+    assert [cfg.delay_for(n) for n in range(3)] == [0.5, 1.0, 2.0]

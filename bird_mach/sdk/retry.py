@@ -16,7 +16,8 @@ class RetryConfig:
         self.jitter = jitter
 
     def delay_for(self, attempt: int) -> float:
-        delay = self.base_delay * (2 ** attempt)
+        # 2 ** 2000 overflows float conversion; 2 ** 30 is far past the 30 s cap anyway.
+        delay = self.base_delay * (2 ** min(attempt, 30))
         if self.jitter:
             delay *= (0.5 + random.random())
         return min(delay, 30.0)
