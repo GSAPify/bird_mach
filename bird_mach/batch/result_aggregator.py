@@ -1,5 +1,6 @@
 """Aggregate results from batch processing runs."""
 from __future__ import annotations
+import math
 from dataclasses import dataclass, field
 import numpy as np
 
@@ -24,12 +25,14 @@ class ResultAggregator:
 
     def add(self, result: dict, format: str = "wav") -> None:
         self._success += 1
-        # A missing metric is unknown, not zero; counting it as 0 dragged averages down.
-        if "rms" in result:
-            self._rms_vals.append(result["rms"])
-        if "tempo" in result:
-            self._tempos.append(result["tempo"])
-        self._duration += result.get("duration_s", 0)
+        for key, bucket in (("rms", self._rms_vals), ("tempo", self._tempos)):
+            value = result.get(key)
+            # Missing/None is unknown, not zero, and one NaN would poison every later average.
+            if value is not None and math.isfinite(value):
+                bucket.append(value)
+        duration = result.get("duration_s")
+        if duration is not None and math.isfinite(duration):
+            self._duration += duration
         self._formats[format] = self._formats.get(format, 0) + 1
 
     def add_failure(self) -> None:
